@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Systeem Foutmelding</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #f2f2f2;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    /* ── LANG SCREEN ── */
+    #lang-screen {
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 12px;
+      padding: 2.5rem 3rem;
+      width: 100%; max-width: 480px;
+      text-align: center;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+    }
+    #lang-screen h2 { font-size: 18px; font-weight: 600; color: #111; margin-bottom: 6px; }
+    #lang-screen p { font-size: 13px; color: #888; margin-bottom: 1.75rem; }
+    .lang-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .lang-btn {
+      background: #fafafa; border: 1px solid #e0e0e0; border-radius: 8px;
+      padding: 0.7rem 0.5rem; cursor: pointer; font-size: 13px; font-weight: 500;
+      color: #222; display: flex; flex-direction: column; align-items: center; gap: 5px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .lang-btn:hover { background: #f0f0f0; border-color: #bbb; }
+    .lang-flag { font-size: 20px; }
+
+    /* ── FORM SCREEN ── */
+    #form-screen { display: none; width: 100%; max-width: 620px; }
+
+    .topbar {
+      background: #1a1a2e;
+      border-radius: 10px 10px 0 0;
+      padding: 12px 20px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .topbar-logo {
+      width: 28px; height: 28px;
+      background: #e63946;
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .topbar-logo svg { width: 16px; height: 16px; }
+    .topbar-name { font-size: 13px; font-weight: 600; color: #fff; letter-spacing: 0.04em; }
+    .topbar-sub { font-size: 11px; color: #aaa; margin-left: auto; }
+
+    .form-body {
+      background: #fff;
+      border: 1px solid #ddd;
+      border-top: none;
+      border-radius: 0 0 10px 10px;
+      padding: 2rem 2.5rem;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.08);
+    }
+
+    .form-section-title {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.1em; color: #999; margin-bottom: 1.25rem;
+      padding-bottom: 8px; border-bottom: 1px solid #f0f0f0;
+    }
+
+    .field-row { margin-bottom: 1.25rem; }
+    .field-row label {
+      display: block; font-size: 12px; font-weight: 600;
+      color: #555; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .field-row input, .field-row textarea, .field-row select {
+      width: 100%; padding: 9px 12px; font-size: 14px; color: #111;
+      border: 1px solid #ddd; border-radius: 6px; background: #fafafa;
+      font-family: inherit; outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .field-row input:focus, .field-row textarea:focus, .field-row select:focus {
+      border-color: #1a1a2e; box-shadow: 0 0 0 3px rgba(26,26,46,0.08);
+    }
+    .field-row textarea { resize: none; }
+
+    .field-hint { font-size: 11px; color: #aaa; margin-top: 4px; }
+
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+    .divider { height: 1px; background: #f0f0f0; margin: 1.5rem 0; }
+
+    .submit-row { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 1.5rem; }
+    .ref-number { font-size: 11px; color: #bbb; font-family: monospace; }
+    .submit-btn {
+      padding: 10px 28px; border-radius: 6px;
+      border: none; background: #1a1a2e; color: #fff;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      letter-spacing: 0.03em;
+    }
+    .submit-btn:hover { background: #2d2d50; }
+    .submit-btn:active { transform: scale(0.98); }
+
+    /* ── RESULT SCREEN ── */
+    #result-screen { display: none; width: 100%; max-width: 620px; }
+
+    .result-topbar {
+      background: #7f0000;
+      border-radius: 10px 10px 0 0;
+      padding: 12px 20px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .result-topbar-logo {
+      width: 28px; height: 28px; background: #fff2f2;
+      border-radius: 6px; display: flex; align-items: center; justify-content: center;
+    }
+    .result-topbar-logo svg { width: 16px; height: 16px; }
+    .result-topbar-name { font-size: 13px; font-weight: 600; color: #fff; letter-spacing: 0.04em; }
+    .result-topbar-code { font-size: 11px; color: #ffaaaa; margin-left: auto; font-family: monospace; }
+
+    .result-body {
+      background: #fff;
+      border: 1px solid #ddd;
+      border-top: 3px solid #c0392b;
+      border-radius: 0 0 10px 10px;
+      padding: 2.5rem;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.08);
+    }
+
+    .result-code-block {
+      background: #fff5f5;
+      border: 1px solid #f5c6c2;
+      border-left: 4px solid #c0392b;
+      border-radius: 6px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    .result-code-label {
+      font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.1em; color: #c0392b; margin-bottom: 6px;
+    }
+    .result-code-text {
+      font-size: 20px; font-weight: 700; color: #7f0000; font-family: monospace;
+    }
+
+    .result-info-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;
+    }
+    .result-info-item { }
+    .result-info-label {
+      font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.08em; color: #aaa; margin-bottom: 3px;
+    }
+    .result-info-value { font-size: 13px; color: #333; font-family: monospace; }
+
+    .result-desc {
+      font-size: 13px; color: #666; line-height: 1.7;
+      border-top: 1px solid #f0f0f0; padding-top: 1.25rem;
+    }
+
+    .result-status-bar {
+      margin-top: 1.5rem;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .status-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: #c0392b;
+      animation: blink 1.2s infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+    .status-label { font-size: 11px; color: #c0392b; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+  </style>
+</head>
+<body>
+
+  <!-- TAAL KIEZEN -->
+  <div id="lang-screen">
+    <h2>🌐 Selecteer taal</h2>
+    <p>Kies de taal van het foutmeldingsformulier</p>
+    <div class="lang-grid">
+      <button class="lang-btn" onclick="selectLang('nl')"><span class="lang-flag">🇳🇱</span><span>Nederlands</span></button>
+      <button class="lang-btn" onclick="selectLang('en')"><span class="lang-flag">🇬🇧</span><span>English</span></button>
+      <button class="lang-btn" onclick="selectLang('fr')"><span class="lang-flag">🇫🇷</span><span>Français</span></button>
+      <button class="lang-btn" onclick="selectLang('de')"><span class="lang-flag">🇩🇪</span><span>Deutsch</span></button>
+      <button class="lang-btn" onclick="selectLang('es')"><span class="lang-flag">🇪🇸</span><span>Español</span></button>
+      <button class="lang-btn" onclick="selectLang('it')"><span class="lang-flag">🇮🇹</span><span>Italiano</span></button>
+    </div>
+  </div>
+
+  <!-- FORMULIER -->
+  <div id="form-screen">
+    <div class="topbar">
+      <div class="topbar-logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+      </div>
+      <span class="topbar-name" id="topbar-name">FOUTMELDINGSSYSTEEM</span>
+      <span class="topbar-sub" id="topbar-sub">v4.2.1 · NL</span>
+    </div>
+    <div class="form-body">
+      <div class="form-section-title" id="form-section-title">Incidentrapportage</div>
+
+      <div class="field-grid">
+        <div class="field-row">
+          <label id="label-dept">Afdeling</label>
+          <select id="dept-select">
+            <option>--</option>
+            <option>IT</option>
+            <option>HR</option>
+            <option>Finance</option>
+            <option>Operations</option>
+            <option>Legal</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <label id="label-priority">Prioriteit</label>
+          <select id="priority-select">
+            <option>--</option>
+            <option id="prio-low">Laag</option>
+            <option id="prio-med">Gemiddeld</option>
+            <option id="prio-high">Hoog</option>
+            <option id="prio-crit">Kritiek</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <label id="label-reason">Reden van de foutmelding</label>
+        <textarea id="reason-input" rows="4" placeholder="Beschrijf de reden..."></textarea>
+        <div class="field-hint" id="field-hint">Geef een duidelijke en volledige omschrijving van de reden.</div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="submit-row">
+        <span class="ref-number" id="ref-number">REF: —</span>
+        <button class="submit-btn" onclick="submitReason()" id="submit-btn">Indienen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTAAT -->
+  <div id="result-screen">
+    <div class="result-topbar">
+      <div class="result-topbar-logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#c0392b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+      </div>
+      <span class="result-topbar-name" id="result-topbar-name">FOUTMELDINGSSYSTEEM</span>
+      <span class="result-topbar-code" id="result-ref-code">ERR-00000</span>
+    </div>
+    <div class="result-body">
+      <div class="result-code-block">
+        <div class="result-code-label" id="res-label-error">FOUTMELDING</div>
+        <div class="result-code-text" id="result-main-text"></div>
+      </div>
+
+      <div class="result-info-grid">
+        <div class="result-info-item">
+          <div class="result-info-label" id="res-label-time">Tijdstip</div>
+          <div class="result-info-value" id="res-time"></div>
+        </div>
+        <div class="result-info-item">
+          <div class="result-info-label" id="res-label-status">Status</div>
+          <div class="result-info-value" id="res-status"></div>
+        </div>
+        <div class="result-info-item">
+          <div class="result-info-label" id="res-label-ref">Referentie</div>
+          <div class="result-info-value" id="res-ref"></div>
+        </div>
+        <div class="result-info-item">
+          <div class="result-info-label" id="res-label-dept-out">Afdeling</div>
+          <div class="result-info-value" id="res-dept"></div>
+        </div>
+      </div>
+
+      <div class="result-desc" id="result-desc"></div>
+
+      <div class="result-status-bar">
+        <div class="status-dot"></div>
+        <span class="status-label" id="res-status-bar-text"></span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const T = {
+      nl: {
+        topbarName: "FOUTMELDINGSSYSTEEM", topbarSub: "v4.2.1 · NL",
+        sectionTitle: "Incidentrapportage",
+        labelDept: "Afdeling", labelPriority: "Prioriteit",
+        labelReason: "Reden van de foutmelding",
+        placeholder: "Beschrijf de reden...",
+        hint: "Geef een duidelijke en volledige omschrijving van de reden.",
+        prios: ["--","Laag","Gemiddeld","Hoog","Kritiek"],
+        submitBtn: "Indienen",
+        resLabelError: "FOUTMELDING",
+        resLabelTime: "Tijdstip", resLabelStatus: "Status",
+        resLabelRef: "Referentie", resLabelDept: "Afdeling",
+        resStatus: "GEWEIGERD", resStatusBar: "Verwerking gestopt — Geen actie vereist",
+        resDesc: "Dit incident is automatisch geregistreerd in het centrale logsysteem. Neem contact op met de systeembeheerder indien u verdere vragen heeft. Referentienummer bewaren voor toekomstige correspondentie.",
+        prefix: "Foutmelding vanwege"
+      },
+      en: {
+        topbarName: "ERROR REPORTING SYSTEM", topbarSub: "v4.2.1 · EN",
+        sectionTitle: "Incident Report",
+        labelDept: "Department", labelPriority: "Priority",
+        labelReason: "Reason for the error",
+        placeholder: "Describe the reason...",
+        hint: "Provide a clear and complete description of the reason.",
+        prios: ["--","Low","Medium","High","Critical"],
+        submitBtn: "Submit",
+        resLabelError: "ERROR",
+        resLabelTime: "Timestamp", resLabelStatus: "Status",
+        resLabelRef: "Reference", resLabelDept: "Department",
+        resStatus: "REJECTED", resStatusBar: "Processing halted — No action required",
+        resDesc: "This incident has been automatically logged in the central log system. Please contact the system administrator if you have further questions. Keep the reference number for future correspondence.",
+        prefix: "Error due to"
+      },
+      fr: {
+        topbarName: "SYSTÈME DE RAPPORT D'ERREUR", topbarSub: "v4.2.1 · FR",
+        sectionTitle: "Rapport d'incident",
+        labelDept: "Département", labelPriority: "Priorité",
+        labelReason: "Raison de l'erreur",
+        placeholder: "Décrivez la raison...",
+        hint: "Fournissez une description claire et complète de la raison.",
+        prios: ["--","Faible","Moyen","Élevé","Critique"],
+        submitBtn: "Soumettre",
+        resLabelError: "ERREUR",
+        resLabelTime: "Horodatage", resLabelStatus: "Statut",
+        resLabelRef: "Référence", resLabelDept: "Département",
+        resStatus: "REFUSÉ", resStatusBar: "Traitement arrêté — Aucune action requise",
+        resDesc: "Cet incident a été automatiquement enregistré dans le système central. Veuillez contacter l'administrateur système pour toute question. Conservez le numéro de référence pour toute correspondance future.",
+        prefix: "Erreur en raison de"
+      },
+      de: {
+        topbarName: "FEHLERMELDESYSTEM", topbarSub: "v4.2.1 · DE",
+        sectionTitle: "Vorfallbericht",
+        labelDept: "Abteilung", labelPriority: "Priorität",
+        labelReason: "Grund der Fehlermeldung",
+        placeholder: "Beschreiben Sie den Grund...",
+        hint: "Geben Sie eine klare und vollständige Beschreibung des Grundes an.",
+        prios: ["--","Niedrig","Mittel","Hoch","Kritisch"],
+        submitBtn: "Einreichen",
+        resLabelError: "FEHLERMELDUNG",
+        resLabelTime: "Zeitstempel", resLabelStatus: "Status",
+        resLabelRef: "Referenz", resLabelDept: "Abteilung",
+        resStatus: "ABGELEHNT", resStatusBar: "Verarbeitung gestoppt — Keine Aktion erforderlich",
+        resDesc: "Dieser Vorfall wurde automatisch im zentralen Protokollsystem erfasst. Bitte wenden Sie sich bei weiteren Fragen an den Systemadministrator. Referenznummer für künftige Korrespondenz aufbewahren.",
+        prefix: "Fehlermeldung wegen"
+      },
+      es: {
+        topbarName: "SISTEMA DE REPORTE DE ERRORES", topbarSub: "v4.2.1 · ES",
+        sectionTitle: "Informe de incidente",
+        labelDept: "Departamento", labelPriority: "Prioridad",
+        labelReason: "Motivo del error",
+        placeholder: "Describa el motivo...",
+        hint: "Proporcione una descripción clara y completa del motivo.",
+        prios: ["--","Bajo","Medio","Alto","Crítico"],
+        submitBtn: "Enviar",
+        resLabelError: "ERROR",
+        resLabelTime: "Marca de tiempo", resLabelStatus: "Estado",
+        resLabelRef: "Referencia", resLabelDept: "Departamento",
+        resStatus: "RECHAZADO", resStatusBar: "Procesamiento detenido — No se requiere acción",
+        resDesc: "Este incidente ha sido registrado automáticamente en el sistema central. Póngase en contacto con el administrador del sistema si tiene más preguntas. Guarde el número de referencia para correspondencia futura.",
+        prefix: "Error debido a"
+      },
+      it: {
+        topbarName: "SISTEMA DI SEGNALAZIONE ERRORI", topbarSub: "v4.2.1 · IT",
+        sectionTitle: "Rapporto di incidente",
+        labelDept: "Dipartimento", labelPriority: "Priorità",
+        labelReason: "Motivo dell'errore",
+        placeholder: "Descrivi il motivo...",
+        hint: "Fornisci una descrizione chiara e completa del motivo.",
+        prios: ["--","Basso","Medio","Alto","Critico"],
+        submitBtn: "Invia",
+        resLabelError: "ERRORE",
+        resLabelTime: "Timestamp", resLabelStatus: "Stato",
+        resLabelRef: "Riferimento", resLabelDept: "Dipartimento",
+        resStatus: "RIFIUTATO", resStatusBar: "Elaborazione interrotta — Nessuna azione richiesta",
+        resDesc: "Questo incidente è stato registrato automaticamente nel sistema di log centrale. Si prega di contattare l'amministratore di sistema per ulteriori domande. Conservare il numero di riferimento per la corrispondenza futura.",
+        prefix: "Errore a causa di"
+      }
+    };
+
+    let lang = null;
+    let countdownTimer = null;
+
+    function genRef() {
+      return 'ERR-' + Math.floor(10000 + Math.random() * 90000);
+    }
+
+    function nowStamp() {
+      const d = new Date();
+      return d.toLocaleDateString('nl-NL') + ' ' + d.toLocaleTimeString('nl-NL', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    }
+
+    function selectLang(l) {
+      lang = l;
+      const t = T[l];
+      document.getElementById('lang-screen').style.display = 'none';
+      document.getElementById('form-screen').style.display = 'block';
+      document.getElementById('topbar-name').textContent = t.topbarName;
+      document.getElementById('topbar-sub').textContent = t.topbarSub;
+      document.getElementById('form-section-title').textContent = t.sectionTitle;
+      document.getElementById('label-dept').textContent = t.labelDept;
+      document.getElementById('label-priority').textContent = t.labelPriority;
+      document.getElementById('label-reason').textContent = t.labelReason;
+      document.getElementById('reason-input').placeholder = t.placeholder;
+      document.getElementById('field-hint').textContent = t.hint;
+      document.getElementById('submit-btn').textContent = t.submitBtn;
+      document.getElementById('ref-number').textContent = 'REF: ' + genRef();
+      const opts = document.getElementById('priority-select').options;
+      for (let i = 0; i < t.prios.length; i++) opts[i].textContent = t.prios[i];
+      document.getElementById('reason-input').value = '';
+    }
+
+    function submitReason() {
+      const val = document.getElementById('reason-input').value.trim();
+      if (!val) return;
+
+      const t = T[lang];
+      const ref = genRef();
+      const dept = document.getElementById('dept-select').value;
+
+      document.getElementById('form-screen').style.display = 'none';
+      document.getElementById('result-screen').style.display = 'block';
+
+      document.getElementById('result-topbar-name').textContent = t.topbarName;
+      document.getElementById('result-ref-code').textContent = ref;
+      document.getElementById('res-label-error').textContent = t.resLabelError;
+      document.getElementById('result-main-text').textContent = t.prefix + ' ' + val;
+      document.getElementById('res-label-time').textContent = t.resLabelTime;
+      document.getElementById('res-time').textContent = nowStamp();
+      document.getElementById('res-label-status').textContent = t.resLabelStatus;
+      document.getElementById('res-status').textContent = t.resStatus;
+      document.getElementById('res-label-ref').textContent = t.resLabelRef;
+      document.getElementById('res-ref').textContent = ref;
+      document.getElementById('res-label-dept-out').textContent = t.resLabelDept;
+      document.getElementById('res-dept').textContent = dept === '--' ? '—' : dept;
+      document.getElementById('result-desc').textContent = t.resDesc;
+      document.getElementById('res-status-bar-text').textContent = t.resStatusBar;
+
+      clearTimeout(countdownTimer);
+      countdownTimer = setTimeout(() => {
+        document.getElementById('result-screen').style.display = 'none';
+        document.getElementById('lang-screen').style.display = 'block';
+        lang = null;
+      }, 15000);
+    }
+  </script>
+</body>
+</html>
